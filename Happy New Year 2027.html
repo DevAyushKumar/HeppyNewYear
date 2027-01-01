@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Happy New Year 2027!</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Great Vibes, Playfair Display, Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    /* Custom Typography & Base Setup */
+    :root {
+      --gold-1: #fff6d6;
+      --gold-2: #f7c948;
+      --gold-3: #e89f3c;
+      --rose: #ff9ec4;
+      --cyan: #72efdd;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #050714;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    /* Animated midnight sky background beneath canvas */
+    .sky-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(67, 56, 202, 0.22) 0%, transparent 45%),
+        radial-gradient(circle at 80% 25%, rgba(219, 39, 119, 0.16) 0%, transparent 42%),
+        radial-gradient(circle at 50% 95%, rgba(245, 158, 11, 0.14) 0%, transparent 50%),
+        linear-gradient(180deg, #040611 0%, #090e26 52%, #13112d 100%);
+    }
+
+    /* Full-screen interactive fireworks canvas */
+    #fireworksCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Floating bokeh lantern orbs */
+    .bokeh-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .bokeh-orb {
+      position: absolute;
+      border-radius: 9999px;
+      opacity: 0;
+      animation: floatUp linear infinite;
+    }
+    /* Glassmorphism Greeting Card (translucent without blurring fireworks behind it) */
+    .glass-card {
+      background: linear-gradient(
+        145deg,
+        rgba(15, 23, 42, 0.52) 0%,
+        rgba(15, 23, 42, 0.36) 100%
+      );
+      border: 1px solid rgba(255, 232, 173, 0.28);
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    /* Custom subtle scrollbar for the personal message on shorter screens */
+    .message-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(251, 191, 36, 0.45) transparent;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+
+    .message-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .message-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .message-scroll::-webkit-scrollbar-thumb {
+      background-color: rgba(251, 191, 36, 0.45);
+      border-radius: 9999px;
+    }
+
+    /* Celebratory Headings */
+    .font-script {
+      font-family: 'Great Vibes', cursive;
+    }
+
+    .font-display {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+
+    .gold-shimmer {
+      background: linear-gradient(
+        110deg,
+        #fff8db 10%,
+        #ffd966 30%,
+        #ff9ec4 50%,
+        #72efdd 68%,
+        #ffe082 88%,
+        #fff8db 100%
+      );
+      background-size: 240% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: shimmerText 6s linear infinite;
+      filter: drop-shadow(0 0 18px rgba(255, 217, 102, 0.35));
+    }
+
+    @keyframes shimmerText {
+      to {
+        background-position: 240% center;
+      }
+    }
+
+    .year-glow {
+      font-size: clamp(3.2rem, 15vw, 5.5rem);
+      line-height: 1.2;
+      overflow: visible;
+      filter: drop-shadow(0 0 26px rgba(251, 191, 36, 0.45));
+    }
+
+    /* Apply the gradient clip directly to each text node so nested overflow never masks out the digit */
+    .year-digit-gradient {
+      background: linear-gradient(180deg, #ffffff 0%, #ffe699 42%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      display: inline-block;
+    }
+
+    /* Subtle floating motion for the card header */
+    .gentle-float {
+      animation: gentleFloat 4.8s ease-in-out infinite;
+    }
+
+    @keyframes gentleFloat {
+      0%,
+      100% {
+        transform: translateY(0px);
+      }
+      50% {
+        transform: translateY(-6px);
+      }
+    }
+
+    /* 2026 -> 2027 Slot Transition (generous explicit box so "7" is never clipped) */
+    .digit-roll-container {
+      display: inline-flex;
+      justify-content: center;
+      overflow: hidden;
+      height: 1.2em;
+      width: 0.9em;
+      padding: 0 0.08em;
+      line-height: 1.2em;
+      vertical-align: middle;
+    }
+
+    .digit-track {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      transform: translateY(0);
+      transition: transform 1.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .digit-track > span {
+      display: block;
+      height: 1.2em;
+      line-height: 1.2em;
+      width: 100%;
+      text-align: center;
+    }
+
+    .digit-track.is-2027 {
+      transform: translateY(-1.2em);
+    }
+
+    /* Wish reveal fade & scale animation */
+    .wish-transition {
+      transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .wish-hidden {
+      opacity: 0;
+      transform: scale(0.95) translateY(6px);
+    }
+
+    /* Celebrate button shimmer */
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 48%, #f472b6 100%);
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .btn-glass {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .btn-glass:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    /* Toast notification */
+    .toast {
+      transform: translate(-50%, 16px) scale(0.94);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .toast.show {
+      transform: translate(-50%, 0) scale(1);
+      opacity: 1;
+    }
+
+    /* Pulse hint badge */
+    .tap-pulse {
+      animation: tapPulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes tapPulse {
+      0%,
+      100% {
+        opacity: 0.68;
+      }
+      50% {
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+<body class="text-white antialiased">
+  <!-- Deep Midnight Sky Gradient -->
+  <div class="sky-bg" aria-hidden="true"></div>
+
+  <!-- Interactive Fireworks & Confetti Canvas -->
+  <canvas id="fireworksCanvas"></canvas>
+
+  <!-- Floating Bokeh Lantern Orbs -->
+  <div class="bokeh-layer" id="bokehLayer" aria-hidden="true"></div>
+
+  <!-- Top Bar Controls (Sound Toggle + Tap Hint) -->
+  <header class="fixed top-0 left-0 right-0 z-20 flex items-center justify-between px-4 pt-4 pointer-events-none">
+    <div
+      class="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-slate-950/60 border border-white/20 px-3 py-1.5 text-[11px] font-medium tracking-wide text-amber-100/90 tap-pulse"
+    >
+      <span class="inline-block h-2 w-2 rounded-full bg-amber-300 shadow-[0_0_8px_#fcd34d]"></span>
+      <span>Tap sky for fireworks</span>
+    </div>
+
+    <button
+      id="soundToggle"
+      type="button"
+      aria-label="Toggle firework sound effects"
+      class="pointer-events-auto inline-flex items-center gap-1.5 rounded-full bg-slate-950/60 border border-white/25 px-3.5 py-2 text-xs font-semibold text-white transition active:scale-95 hover:bg-slate-900/75"
+    >
+      <svg id="soundIconOff" class="w-4 h-4 text-rose-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M11 5 6 9H2v6h4l5 4V5Z"></path>
+        <line x1="23" y1="9" x2="17" y2="15"></line>
+        <line x1="17" y1="9" x2="23" y2="15"></line>
+      </svg>
+      <svg id="soundIconOn" class="w-4 h-4 text-amber-300 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M11 5 6 9H2v6h4l5 4V5Z"></path>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+      </svg>
+      <span id="soundLabel">Sound Off</span>
+    </button>
+  </header>
+
+  <!-- Main Mobile-First Full Viewport Layout -->
+  <main class="relative z-10 flex h-[100dvh] w-full flex-col items-center justify-center px-4 py-14 pointer-events-none">
+    <!-- Glassmorphism Greeting Card -->
+    <section
+      class="glass-card pointer-events-auto w-full max-w-[390px] rounded-[30px] px-6 py-7 text-center flex flex-col items-center gap-4"
+    >
+      <!-- Festive Animated Greeting -->
+      <div class="gentle-float flex flex-col items-center">
+        <h2 class="font-script gold-shimmer text-5xl sm:text-6xl leading-none py-1">
+          Happy New Year!
+        </h2>
+
+        <!-- 2026 -> 2027 Transitioning Year Display -->
+        <h1
+          class="font-display year-glow font-bold tracking-tight mt-1 inline-flex items-center justify-center whitespace-nowrap overflow-visible px-2"
+          aria-label="2027"
+        >
+          <span class="year-digit-gradient">202</span>
+          <span class="digit-roll-container" aria-hidden="true">
+            <span id="yearDigitTrack" class="digit-track">
+              <span class="year-digit-gradient">6</span>
+              <span class="year-digit-gradient">7</span>
+            </span>
+          </span>
+        </h1>
+      </div>
+
+      <!-- Decorative Divider -->
+      <div class="flex items-center justify-center gap-3 w-full max-w-[200px] opacity-80">
+        <span class="h-px flex-1 bg-gradient-to-r from-transparent to-amber-200/60"></span>
+        <span class="text-amber-200 text-xs">&#10022;</span>
+        <span class="h-px flex-1 bg-gradient-to-l from-transparent to-amber-200/60"></span>
+      </div>
+
+      <!-- Personal Message Display (Scrollable on shorter phone screens) -->
+      <div
+        class="message-scroll w-full max-h-[36vh] sm:max-h-[40vh] overflow-y-auto px-2 py-1 text-center"
+      >
+        <p
+          id="personalMessage"
+          class="text-[14.5px] sm:text-[15px] leading-[1.7] font-medium text-indigo-50/95 tracking-[0.01em] break-words"
+        >
+          Happy new year babe, I want to just say sorry for being rude to you sometimes, sorry for overreacting to small things, sorry for not understanding u sometimes and sorry for making u cry sometimes, as we enter next year, i am grateful that i am entering new year with a person sm loving and caring like you, i am grateful from the moment u entered in my life, my life bloomed life a flower, the way u put me above everyone and everything even above you sometimes is what makes me feel being sm loved, the new year resolutions for me to fulfill are to make u the happiest person u have even been, give u all the love u deserve and work with u to make our future together, i wanted to be with u this rn and kiss u and hug u to start my new year fresh with a fragrance of yours but since we are far, i can only send messages and wait for the time till we are finnally together to celebrate New year together 🥹🥹, once again, i love you sooo muuucchhhh, i always did and I will always dooo 😚😚😚😘😚😘😚😘😚🤗🤗🫂🤗🫂🤗🫂🤗🫂🤗🫂💋💋💋💋❤️💋❤️💋❤️💋❤️💋❤️💋
+        </p>
+      </div>
+
+      <!-- Primary Interactive Control -->
+      <div class="w-full flex flex-col gap-2.5 mt-1">
+        <!-- Celebrate / Launch Salvo -->
+        <button
+          id="celebrateBtn"
+          type="button"
+          class="btn-gold w-full rounded-2xl px-5 py-3.5 text-sm sm:text-[15px] font-bold text-slate-950 flex items-center justify-center gap-2 transition active:scale-95"
+        >
+          <span class="text-lg leading-none">&#127878;</span>
+          <span>Celebrate &amp; Launch Fireworks</span>
+        </button>
+      </div>
+
+      <!-- Subtle Counter Footer -->
+      <p class="text-[11px] text-indigo-200/60 tracking-wide">
+        Fireworks launched: <span id="burstCount" class="text-amber-200 font-semibold">0</span>
+      </p>
+    </section>
+  </main>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="toast fixed bottom-6 left-1/2 z-30 rounded-full bg-slate-950/90 border border-amber-200/35 px-5 py-2.5 text-xs font-semibold text-amber-100 shadow-2xl flex items-center gap-2 whitespace-nowrap"
+  >
+    <span class="text-emerald-300">&#10004;</span>
+    <span id="toastMsg">Copied!</span>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ------------------------------------------------------------------
+       * 1. Web Audio API Synthesizer (Muted by default for mobile safety)
+       * ------------------------------------------------------------------ */
+      let soundEnabled = false;
+      let audioCtx = null;
+
+      function ensureAudioContext() {
+        try {
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) {
+              audioCtx = new AudioContextClass();
+            }
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+        } catch (err) {
+          console.warn('Web Audio API unavailable:', err);
+        }
+      }
+
+      function playFireworkSound(intensity = 1) {
+        if (!soundEnabled) return;
+        ensureAudioContext();
+        if (!audioCtx) return;
+
+        try {
+          const now = audioCtx.currentTime;
+
+          // Soft low "pop" thump
+          const osc = audioCtx.createOscillator();
+          const oscGain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(160 + Math.random() * 60, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.16);
+          oscGain.gain.setValueAtTime(0.09 * intensity, now);
+          oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(oscGain);
+          oscGain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.2);
+
+          // Gentle sparkling chime / crackle burst
+          const bufferSize = Math.floor(audioCtx.sampleRate * 0.24);
+          const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2.2);
+          }
+
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1800 + Math.random() * 1400, now);
+          filter.Q.setValueAtTime(1.1, now);
+
+          const noiseGain = audioCtx.createGain();
+          noiseGain.gain.setValueAtTime(0.065 * intensity, now);
+          noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+          noise.connect(filter);
+          filter.connect(noiseGain);
+          noiseGain.connect(audioCtx.destination);
+          noise.start(now);
+        } catch (err) {
+          // Silently ignore audio errors on restricted browsers
+        }
+      }
+
+      function playChime() {
+        if (!soundEnabled) return;
+        ensureAudioContext();
+        if (!audioCtx) return;
+
+        try {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          const now = audioCtx.currentTime;
+          notes.forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.055);
+            gain.gain.setValueAtTime(0.045, now + i * 0.055);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.45);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.055);
+            osc.stop(now + i * 0.055 + 0.5);
+          });
+        } catch (err) {
+          // Ignore
+        }
+      }
+
+      /* ------------------------------------------------------------------
+       * 3. Floating Bokeh Lantern Orbs
+       * ------------------------------------------------------------------ */
+      function initBokehOrbs() {
+        const layer = document.getElementById('bokehLayer');
+        const colors = [
+          'rgba(255, 217, 102, 0.75)',
+          'rgba(255, 158, 196, 0.65)',
+          'rgba(114, 239, 221, 0.55)',
+          'rgba(253, 186, 116, 0.65)',
+        ];
+        const count = 14;
+
+        for (let i = 0; i < count; i++) {
+          const orb = document.createElement('span');
+          orb.className = 'bokeh-orb';
+          const size = 18 + Math.random() * 44;
+          orb.style.width = `${size}px`;
+          orb.style.height = `${size}px`;
+          orb.style.left = `${Math.random() * 100}%`;
+          orb.style.background = colors[i % colors.length];
+          orb.style.setProperty('--orb-opacity', (0.14 + Math.random() * 0.16).toFixed(2));
+          orb.style.setProperty('--orb-drift', `${(Math.random() - 0.5) * 70}px`);
+          orb.style.animationDuration = `${12 + Math.random() * 14}s`;
+          orb.style.animationDelay = `${-Math.random() * 20}s`;
+          layer.appendChild(orb);
+        }
+      }
+
+      /* ------------------------------------------------------------------
+       * 4. Fireworks & Confetti Canvas Engine
+       * ------------------------------------------------------------------ */
+      const canvas = document.getElementById('fireworksCanvas');
+      const ctx = canvas.getContext('2d');
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+
+      const stars = [];
+      const rockets = [];
+      const particles = [];
+      const confetti = [];
+
+      const PALETTES = [
+        ['#ffe699', '#fbbf24', '#fff8db'], // Warm Gold
+        ['#ff9ec4', '#f472b6', '#ffe4ef'], // Rose Gold
+        ['#72efdd', '#38bdf8', '#e0f2fe'], // Cyan Ice
+        ['#c4b5fd', '#a78bfa', '#f5f3ff'], // Lavender Neon
+        ['#fdba74', '#fb7185', '#fef3c7'], // Sunset Peach
+      ];
+
+      let totalBursts = 0;
+      const burstCountEl = document.getElementById('burstCount');
+
+      function updateBurstCounter() {
+        totalBursts += 1;
+        burstCountEl.textContent = totalBursts.toString();
+      }
+
+      function resizeCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        initStars();
+      }
+
+      function initStars() {
+        stars.length = 0;
+        const count = Math.min(95, Math.max(45, Math.floor((width * height) / 9000)));
+        for (let i = 0; i < count; i++) {
+          stars.push({
+            x: Math.random() * width,
+            y: Math.random() * height * 0.78,
+            r: 0.6 + Math.random() * 1.4,
+            baseAlpha: 0.25 + Math.random() * 0.65,
+            speed: 0.008 + Math.random() * 0.02,
+            phase: Math.random() * Math.PI * 2,
+          });
+        }
+      }
+
+      class Rocket {
+        constructor(startX, targetX, targetY) {
+          this.x = startX;
+          this.y = height + 10;
+          this.targetX = targetX;
+          this.targetY = targetY;
+          const speed = 11 + Math.random() * 4;
+          const angle = Math.atan2(targetY - this.y, targetX - this.x);
+          this.vx = Math.cos(angle) * speed;
+          this.vy = Math.sin(angle) * speed;
+          this.palette = PALETTES[Math.floor(Math.random() * PALETTES.length)];
+          this.trail = [];
+        }
+
+        update() {
+          this.trail.push({ x: this.x, y: this.y });
+          if (this.trail.length > 7) this.trail.shift();
+
+          this.x += this.vx;
+          this.y += this.vy;
+          this.vy += 0.06; // subtle gravity
+
+          const dist = Math.hypot(this.targetX - this.x, this.targetY - this.y);
+          if (dist < 18 || this.vy >= 0) {
+            createBurst(this.x, this.y, this.palette);
+            return false;
+          }
+          return true;
+        }
+
+        draw() {
+          ctx.beginPath();
+          if (this.trail.length > 0) {
+            ctx.moveTo(this.trail[0].x, this.trail[0].y);
+            for (let i = 1; i < this.trail.length; i++) {
+              ctx.lineTo(this.trail[i].x, this.trail[i].y);
+            }
+          }
+          ctx.strokeStyle = this.palette[0];
+          ctx.lineWidth = 2.2;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, 2.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+        }
+      }
+
+      class Particle {
+        constructor(x, y, color) {
+          this.x = x;
+          this.y = y;
+          this.color = color;
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 1.4 + Math.random() * 5.2;
+          this.vx = Math.cos(angle) * speed;
+          this.vy = Math.sin(angle) * speed;
+          this.alpha = 1;
+          this.decay = 0.013 + Math.random() * 0.015;
+          this.gravity = 0.055;
+          this.friction = 0.965;
+          this.radius = 1.3 + Math.random() * 1.9;
+          this.trail = [];
+        }
+
+        update() {
+          this.trail.push({ x: this.x, y: this.y });
+          if (this.trail.length > 4) this.trail.shift();
+
+          this.vx *= this.friction;
+          this.vy *= this.friction;
+          this.vy += this.gravity;
+          this.x += this.vx;
+          this.y += this.vy;
+          this.alpha -= this.decay;
+          return this.alpha > 0;
+        }
+
+        draw() {
+          if (this.trail.length > 1) {
+            ctx.beginPath();
+            ctx.moveTo(this.trail[0].x, this.trail[0].y);
+            ctx.lineTo(this.x, this.y);
+            ctx.strokeStyle = this.color;
+            ctx.globalAlpha = Math.max(0, this.alpha * 0.55);
+            ctx.lineWidth = this.radius * 0.9;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+          }
+
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+          ctx.fillStyle = this.color;
+          ctx.globalAlpha = Math.max(0, this.alpha);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      class ConfettiPiece {
+        constructor(x, y) {
+          this.x = x;
+          this.y = y;
+          const palette = PALETTES[Math.floor(Math.random() * PALETTES.length)];
+          this.color = palette[Math.floor(Math.random() * palette.length)];
+          this.vx = (Math.random() - 0.5) * 9;
+          this.vy = -4 - Math.random() * 6;
+          this.w = 5 + Math.random() * 5;
+          this.h = 3 + Math.random() * 4;
+          this.rotation = Math.random() * Math.PI * 2;
+          this.rotSpeed = (Math.random() - 0.5) * 0.25;
+          this.alpha = 1;
+        }
+
+        update() {
+          this.vx *= 0.985;
+          this.vy += 0.14;
+          this.x += this.vx;
+          this.y += this.vy;
+          this.rotation += this.rotSpeed;
+          this.alpha -= 0.008;
+          return this.alpha > 0 && this.y < height + 20;
+        }
+
+        draw() {
+          ctx.save();
+          ctx.translate(this.x, this.y);
+          ctx.rotate(this.rotation);
+          ctx.globalAlpha = Math.max(0, this.alpha);
+          ctx.fillStyle = this.color;
+          ctx.fillRect(-this.w / 2, -this.h / 2, this.w, this.h);
+          ctx.restore();
+        }
+      }
+
+      function createBurst(x, y, palette = null, soundScale = 1) {
+        const chosenPalette = palette || PALETTES[Math.floor(Math.random() * PALETTES.length)];
+        const count = width < 500 ? 48 : 68;
+        for (let i = 0; i < count; i++) {
+          const color = chosenPalette[i % chosenPalette.length];
+          particles.push(new Particle(x, y, color));
+        }
+        updateBurstCounter();
+        playFireworkSound(soundScale);
+      }
+
+      function launchRocketAt(targetX, targetY) {
+        const startX = width * (0.2 + Math.random() * 0.6);
+        rockets.push(new Rocket(startX, targetX, targetY));
+      }
+
+      function launchRandomFirework() {
+        const tx = width * (0.12 + Math.random() * 0.76);
+        const ty = height * (0.12 + Math.random() * 0.36);
+        launchRocketAt(tx, ty);
+      }
+
+      function launchConfettiBurst() {
+        const originX = width / 2;
+        const originY = height * 0.52;
+        for (let i = 0; i < 48; i++) {
+          confetti.push(new ConfettiPiece(originX, originY));
+        }
+      }
+
+      function triggerCelebrationSalvo() {
+        launchConfettiBurst();
+        playChime();
+        for (let i = 0; i < 5; i++) {
+          setTimeout(() => {
+            const tx = width * (0.14 + Math.random() * 0.72);
+            const ty = height * (0.12 + Math.random() * 0.42);
+            createBurst(tx, ty, null, 0.9);
+          }, i * 190);
+        }
+      }
+
+      // Pointer / Touch interactivity directly on the canvas
+      function handleCanvasTap(e) {
+        const rect = canvas.getBoundingClientRect();
+        const x = (e.clientX || (e.touches && e.touches[0].clientX)) - rect.left;
+        const y = (e.clientY || (e.touches && e.touches[0].clientY)) - rect.top;
+        if (!Number.isNaN(x) && !Number.isNaN(y)) {
+          createBurst(x, y, null, 1.0);
+        }
+      }
+
+      canvas.addEventListener('pointerdown', handleCanvasTap);
+
+      // Animation Loop
+      let tick = 0;
+      let autoLaunchTimer = 0;
+
+      function animate() {
+        tick += 1;
+
+        // Clear with subtle fade trail for fireworks
+        ctx.clearRect(0, 0, width, height);
+
+        // Draw twinkling stars
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const twinkle = s.baseAlpha + Math.sin(tick * s.speed + s.phase) * 0.25;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 248, 220, ${Math.max(0.08, Math.min(1, twinkle))})`;
+          ctx.fill();
+        }
+
+        // Update & draw rockets
+        for (let i = rockets.length - 1; i >= 0; i--) {
+          if (!rockets[i].update()) {
+            rockets.splice(i, 1);
+          } else {
+            rockets[i].draw();
+          }
+        }
+
+        // Update & draw burst particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          if (!particles[i].update()) {
+            particles.splice(i, 1);
+          } else {
+            particles[i].draw();
+          }
+        }
+
+        // Update & draw confetti
+        for (let i = confetti.length - 1; i >= 0; i--) {
+          if (!confetti[i].update()) {
+            confetti.splice(i, 1);
+          } else {
+            confetti[i].draw();
+          }
+        }
+
+        // Periodic automatic fireworks
+        autoLaunchTimer += 1;
+        if (autoLaunchTimer > 110) {
+          autoLaunchTimer = 0;
+          launchRandomFirework();
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      /* ------------------------------------------------------------------
+       * 5. UI Controls: Toast, Wish Generator, Copy Wish, Sound Toggle
+       * ------------------------------------------------------------------ */
+      const toastEl = document.getElementById('toast');
+      const toastMsgEl = document.getElementById('toastMsg');
+      let toastTimeout = null;
+
+      function showToast(message) {
+        toastMsgEl.textContent = message;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toastEl.classList.remove('show');
+        }, 2200);
+      }
+
+      const celebrateBtn = document.getElementById('celebrateBtn');
+      celebrateBtn.addEventListener('click', () => {
+        triggerCelebrationSalvo();
+      });
+
+      const soundToggle = document.getElementById('soundToggle');
+      const soundIconOff = document.getElementById('soundIconOff');
+      const soundIconOn = document.getElementById('soundIconOn');
+      const soundLabel = document.getElementById('soundLabel');
+
+      soundToggle.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        if (soundEnabled) {
+          ensureAudioContext();
+          soundIconOff.classList.add('hidden');
+          soundIconOn.classList.remove('hidden');
+          soundLabel.textContent = 'Sound On';
+          playChime();
+          showToast('Firework sounds enabled');
+        } else {
+          soundIconOff.classList.remove('hidden');
+          soundIconOn.classList.add('hidden');
+          soundLabel.textContent = 'Sound Off';
+        }
+      });
+
+      /* ------------------------------------------------------------------
+       * 6. Initialization & 2026 -> 2027 Reveal on Load
+       * ------------------------------------------------------------------ */
+      window.addEventListener('resize', resizeCanvas);
+
+      window.onload = function () {
+        resizeCanvas();
+        initBokehOrbs();
+        animate();
+
+        // Smooth 2026 -> 2027 slot transition shortly after load
+        setTimeout(() => {
+          const track = document.getElementById('yearDigitTrack');
+          track.classList.add('is-2027');
+
+          // Opening celebratory burst
+          createBurst(width * 0.25, height * 0.24, PALETTES[0], 0.7);
+          setTimeout(() => createBurst(width * 0.75, height * 0.22, PALETTES[1], 0.7), 220);
+        }, 700);
+      };
+    })();
+  </script>
+</body>
+</html>
